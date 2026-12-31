@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>База знаний · Ладога Сервис</title>
+    <link rel="stylesheet" href="/static/app.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="top">
+        <div>
+          <p class="eyebrow">Демо · документы вымышлены</p>
+          <h1>База знаний ООО «Ладога Сервис»</h1>
+          <p class="lead">
+            Ответы сотрудникам и клиентам по внутренним регламентам, прайсу и FAQ.
+            Система работает на вашем сервере и не обращается к OpenAI.
+          </p>
+        </div>
+        <div class="badge" id="status">Индекс загружается…</div>
+      </header>
+
+      <main class="layout">
+        <section class="panel ask">
+          <form id="ask-form">
+            <label for="question">Вопрос</label>
+            <textarea
+              id="question"
+              name="question"
+              rows="3"
+              maxlength="2000"
+              placeholder="Например: сколько дней ежегодного отпуска положено сотруднику?"
+              required
+            ></textarea>
+            <div class="actions">
+              <button type="submit" id="ask-btn">Спросить</button>
+              <button type="button" class="ghost" id="reindex-btn">Переиндексировать</button>
+            </div>
+          </form>
+
+          <div class="examples">
+            <p>Примеры</p>
+            <button type="button" data-q="Сколько дней ежегодного отпуска положено сотруднику?">Отпуск</button>
+            <button type="button" data-q="Сколько стоит внедрение базы знаний?">Цена внедрения</button>
+            <button type="button" data-q="Можно ли работать удалённо из другого города?">Удалёнка</button>
+            <button type="button" data-q="Какой курс доллара будет завтра?">Нет в документах</button>
+          </div>
+
+          <article id="result" class="result hidden" aria-live="polite"></article>
+        </section>
+
+        <aside class="panel sources">
+          <h2>Источники</h2>
+          <p class="hint">Файлы, из которых собран индекс. В ответе всегда есть ссылка на документ.</p>
+          <ul id="source-list"></ul>
+        </aside>
+      </main>
+    </div>
+    <script src="/static/app.js"></script>
+  </body>
+</html>

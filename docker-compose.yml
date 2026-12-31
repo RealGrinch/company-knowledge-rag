@@ -1,0 +1,41 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-extractive}
+      EMBEDDING_BACKEND: ${EMBEDDING_BACKEND:-hash}
+      PARSER_BACKEND: ${PARSER_BACKEND:-builtin}
+      DATA_DIR: /app/data/samples
+      STORAGE_DIR: /app/storage
+    volumes:
+      - ./data:/app/data
+      - ./storage:/app/storage
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+
+  bot:
+    profiles: ["telegram"]
+    build: .
+    command: ["company-knowledge-rag", "bot"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-extractive}
+      EMBEDDING_BACKEND: ${EMBEDDING_BACKEND:-hash}
+      DATA_DIR: /app/data/samples
+      STORAGE_DIR: /app/storage
+    volumes:
+      - ./data:/app/data
+      - ./storage:/app/storage
+    depends_on:
+      api:
+        condition: service_healthy
