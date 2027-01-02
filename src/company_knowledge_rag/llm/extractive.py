@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from company_knowledge_rag.citations import citation_from_chunk
 from company_knowledge_rag.models import Citation, RetrievedChunk
 from company_knowledge_rag.prompts import REFUSAL_TEXT
-from company_knowledge_rag.textutil import content_tokens, excerpt, split_sentences
+from company_knowledge_rag.textutil import content_tokens, split_sentences
 
 
 class ExtractiveProvider:
@@ -14,7 +15,7 @@ class ExtractiveProvider:
         return user
 
     def answer(self, question: str, hits: list[RetrievedChunk]) -> tuple[str, list[Citation]]:
-        sentences = _rank_sentences(question, hits)
+        sentences = rank_sentences(question, hits)
         if not sentences:
             return REFUSAL_TEXT, []
 
@@ -27,16 +28,7 @@ class ExtractiveProvider:
             if key not in seen:
                 number = len(citations) + 1
                 seen[key] = number
-                citations.append(
-                    Citation(
-                        n=number,
-                        filename=hit.chunk.filename,
-                        source=hit.chunk.source,
-                        page=hit.chunk.page,
-                        section=hit.chunk.section,
-                        excerpt=excerpt(hit.chunk.text),
-                    )
-                )
+                citations.append(citation_from_chunk(number, hit.chunk))
             lines.append(f"{sentence} [{seen[key]}]")
         lines.append("")
         lines.append("Источники:")
@@ -45,13 +37,21 @@ class ExtractiveProvider:
         return "\n".join(lines), citations
 
 
-def _rank_sentences(question: str, hits: list[RetrievedChunk]) -> list[tuple[str, RetrievedChunk]]:
+def rank_sentences(question: str, hits: list[RetrievedChunk]) -> list[tuple[str, RetrievedChunk]]:
     query_terms = set(content_tokens(question))
     ranked: list[tuple[float, str, RetrievedChunk]] = []
     for hit in hits:
-        for sentence in split_sentences(hit.chunk.text):
+        heading_bits = {item.lower() for item in hit.chunk.heading_path}
+        if hit.chunk.section:
+            heading_bits.add(hit.chunk.section.lower())
+        for sentence in split_sentences(_chunk_body(hit)):
             terms = set(content_tokens(sentence))
             if not terms:
+                continue
+            lowered = sentence.lower().strip(" .")
+            if lowered in heading_bits or lowered in {"версия прошивки", "язык интерфейса"}:
+                continue
+            if len(sentence) < 28 and not any(char.isdigit() for char in sentence):
                 continue
             overlap = len(query_terms & terms)
             if overlap == 0:
@@ -72,3 +72,12 @@ def _rank_sentences(question: str, hits: list[RetrievedChunk]) -> list[tuple[str
         seen_text.add(key)
         unique.append((sentence, hit))
     return unique
+
+
+def _chunk_body(hit: RetrievedChunk) -> str:
+    text = hit.chunk.text
+    if hit.chunk.heading_path:
+        prefix = " > ".join(hit.chunk.heading_path)
+        if text.startswith(prefix):
+            text = text[len(prefix) :].lstrip()
+    return text

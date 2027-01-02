@@ -11,8 +11,10 @@ logger = logging.getLogger(__name__)
 START_TEXT = (
     "Это демонстрационный бот базы знаний ООО «Ладога Сервис». "
     "Документы вымышлены.\n\n"
-    "Напишите вопрос по отпускам, командировкам, ценам или регламентам. "
-    "Я отвечу только по документам и укажу источники.\n"
+    "Напишите вопрос по отпускам, командировкам, ценам, принтерам или регламентам. "
+    "Можно задать несколько вопросов сразу. "
+    "Я запоминаю модель устройства и отдел в рамках чата, "
+    "отвечаю только по документам и указываю источники.\n"
     "Команда /sources покажет список файлов."
 )
 
@@ -49,7 +51,8 @@ async def _run(settings: Settings) -> None:
         question = (message.text or "").strip()
         if not question:
             return
-        answer = kb.ask(question)
+        session_id = f"tg:{message.chat.id}"
+        answer = kb.ask(question, session_id=session_id)
         await message.answer(answer.text)
 
     logger.info("Telegram bot started")

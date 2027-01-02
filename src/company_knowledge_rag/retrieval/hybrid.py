@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import dataclass, field
+
 import numpy as np
 from rank_bm25 import BM25Okapi
 
@@ -7,7 +9,20 @@ from company_knowledge_rag.config import Settings
 from company_knowledge_rag.models import Chunk, RetrievedChunk
 from company_knowledge_rag.retrieval.embeddings import Embedder, build_embedder
 from company_knowledge_rag.retrieval.store import ChunkStore
+from company_knowledge_rag.session import chunk_matches_filter
 from company_knowledge_rag.textutil import content_tokens, tokenize
+
+
+@dataclass(slots=True)
+class RetrievalResult:
+    hits: list[RetrievedChunk]
+    chunks_before_filter: int = 0
+    chunks_after_filter: int = 0
+    retrieved_before_filter: int = 0
+    retrieved_after_filter: int = 0
+    reranked: bool = False
+    filters: dict[str, str] = field(default_factory=dict)
+    filter_fallback: bool = False
 
 
 class HybridRetriever:
@@ -30,9 +45,23 @@ class HybridRetriever:
     def ready(self) -> bool:
         return bool(self._chunks)
 
-    def search(self, query: str, top_k: int | None = None) -> list[RetrievedChunk]:
+    def search(
+        self,
+        query: str,
+        top_k: int | None = None,
+        metadata_filter: dict[str, str] | None = None,
+    ) -> list[RetrievedChunk]:
+        return self.retrieve(query, top_k=top_k, metadata_filter=metadata_filter).hits
+
+    def retrieve(
+        self,
+        query: str,
+        top_k: int | None = None,
+        metadata_filter: dict[str, str] | None = None,
+    ) -> RetrievalResult:
+        empty = RetrievalResult(hits=[], filters=dict(metadata_filter or {}))
         if not self._chunks or self._bm25 is None:
-            return []
+            return empty
         limit = top_k or self.settings.retrieval_top_k
         candidates = max(self.settings.retrieval_candidates, limit)
         query_tokens = tokenize(query) or ["_"]
@@ -57,9 +86,35 @@ class HybridRetriever:
             )
             for index, score in ranked
         ]
+        retrieved_before = len(hits)
+        filters = dict(metadata_filter or {})
+        chunks_before = len(self._chunks)
+        allowed_ids = {
+            chunk.id for chunk in self._chunks if chunk_matches_filter(chunk, filters)
+        }
+        chunks_after = len(allowed_ids) if filters else chunks_before
+        filter_fallback = False
+        if filters:
+            filtered_hits = [hit for hit in hits if hit.chunk.id in allowed_ids]
+            if filtered_hits:
+                hits = filtered_hits
+            else:
+                filter_fallback = True
+        retrieved_after = len(hits)
+        reranked = False
         if self.settings.rerank:
             hits = _rerank(query, hits)
-        return hits[:limit]
+            reranked = True
+        return RetrievalResult(
+            hits=hits[:limit],
+            chunks_before_filter=chunks_before,
+            chunks_after_filter=chunks_after,
+            retrieved_before_filter=retrieved_before,
+            retrieved_after_filter=retrieved_after if not filter_fallback else retrieved_before,
+            reranked=reranked,
+            filters=filters,
+            filter_fallback=filter_fallback,
+        )
 
 
 def _rrf(first: list[int], second: list[int], k: int) -> dict[int, float]:

@@ -183,6 +183,73 @@ button.ghost,
   margin-bottom: 10px;
 }
 
+.debug-toggle {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.entities,
+.session {
+  color: var(--pine);
+  font-size: 13px;
+}
+
+.part {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.part h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
+  font-size: 16px;
+  margin: 0 0 8px;
+}
+
+.part-status {
+  flex: none;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--pine);
+}
+
+.part-not_found {
+  background: var(--amber);
+}
+
+.part-conflicting {
+  background: #f6e4d8;
+}
+
+.citations {
+  margin: 16px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.trace {
+  margin-top: 16px;
+  padding: 12px;
+  overflow: auto;
+  max-height: 280px;
+  background: #1d1914;
+  color: #f7f2e9;
+  border-radius: 12px;
+  font-size: 12px;
+}
+
 .sources h2 {
   font-size: 26px;
 }

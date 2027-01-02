@@ -1,0 +1,99 @@
+{
+  "description": "Offline evaluation fixture for the fictional Ladoga Service corpus.",
+  "questions": [
+    {
+      "id": "q01",
+      "question": "Сколько дней ежегодного отпуска положено сотруднику?",
+      "parts": [{"answerable": true, "must_include": ["28"], "match": "отпуск"}]
+    },
+    {
+      "id": "q02",
+      "question": "Сколько стоит внедрение базы знаний?",
+      "parts": [{"answerable": true, "must_include": ["180000"], "match": "внедрение"}]
+    },
+    {
+      "id": "q03",
+      "question": "Можно ли работать удалённо из другого города?",
+      "parts": [{"answerable": true, "must_include": ["согласован"], "match": "город"}]
+    },
+    {
+      "id": "q04",
+      "question": "Какой курс доллара будет завтра?",
+      "unanswerable": true,
+      "parts": [{"answerable": false, "match": "доллар"}]
+    },
+    {
+      "id": "q05",
+      "question": "Какие суточные по России в командировке?",
+      "parts": [{"answerable": true, "must_include": ["700"], "match": "суточн"}]
+    },
+    {
+      "id": "q06",
+      "question": "Сколько дней ежегодного отпуска положено сотруднику и как оформить отпуск?",
+      "parts": [
+        {"answerable": true, "must_include": ["28"], "match": "сколько"},
+        {"answerable": true, "must_include": ["руководител"], "match": "оформить"}
+      ]
+    },
+    {
+      "id": "q07",
+      "question": "Сколько дней отпуска и какой курс доллара будет завтра?",
+      "parts": [
+        {"answerable": true, "must_include": ["28"], "match": "отпуск"},
+        {"answerable": false, "match": "доллар"}
+      ]
+    },
+    {
+      "id": "q08",
+      "question": "У меня принтер X; где версия прошивки и как сменить язык?",
+      "parts": [
+        {"answerable": true, "must_include": ["3.4.1"], "match": "прошив"},
+        {"answerable": true, "must_include": ["язык"], "match": "язык"}
+      ]
+    },
+    {
+      "id": "q09",
+      "session_id": "eval-session-printer",
+      "setup": "У меня принтер Ладога Принт X",
+      "question": "Где версия прошивки?",
+      "parts": [{"answerable": true, "must_include": ["3.4.1"], "match": "прошив"}]
+    },
+    {
+      "id": "q10",
+      "question": "Какой график поддержки?",
+      "parts": [{"answerable": true, "must_include": ["9:00"], "match": "поддерж"}]
+    },
+    {
+      "id": "q11",
+      "question": "Где находится парковка для сотрудников?",
+      "parts": [{"answerable": true, "must_include": ["двор"], "match": "парков"}]
+    },
+    {
+      "id": "q12",
+      "question": "Где версия прошивки принтера Ладога Принт 200 и какая завтра погода?",
+      "parts": [
+        {"answerable": true, "must_include": ["2.1.0"], "match": "прошив"},
+        {"answerable": false, "match": "погод"}
+      ]
+    },
+    {
+      "id": "q13",
+      "question": "Сколько стоит обучение сотрудников?",
+      "parts": [{"answerable": true, "must_include": ["15000"], "match": "обучен"}]
+    },
+    {
+      "id": "q14",
+      "question": "Кто выиграет чемпионат мира по футболу в следующем году?",
+      "unanswerable": true,
+      "parts": [{"answerable": false, "match": "чемпионат"}]
+    },
+    {
+      "id": "q15",
+      "question": "Можно ли разделить отпуск на части, а также какой минимальный срок одной части?",
+      "parts": [
+        {"answerable": true, "must_include": ["14"], "match": "раздел"},
+        {"answerable": true, "must_include": ["14"], "match": "минимальн"}
+      ]
+    }
+  ]
+}

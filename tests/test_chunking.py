@@ -16,6 +16,8 @@ def test_short_block_stays_one_chunk() -> None:
     assert len(chunks) == 1
     assert chunks[0].section == "Отпуск"
     assert chunks[0].page == 1
+    assert chunks[0].heading_path == ["Отпуск"]
+    assert chunks[0].text.startswith("Отпуск")
 
 
 def test_long_block_is_split_with_overlap() -> None:

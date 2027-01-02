@@ -5,6 +5,7 @@ from pathlib import Path
 
 from company_knowledge_rag.config import Settings
 from company_knowledge_rag.ingest.chunking import chunk_blocks
+from company_knowledge_rag.ingest.metadata import enrich_blocks
 from company_knowledge_rag.ingest.parsers import SUPPORTED_SUFFIXES, ParseError, parse_file
 from company_knowledge_rag.models import Chunk, ParsedBlock
 from company_knowledge_rag.retrieval.embeddings import build_embedder
@@ -35,7 +36,7 @@ def parse_directory(data_dir: Path, backend: str) -> tuple[list[ParsedBlock], li
             logger.warning("%s", exc)
             continue
         blocks.extend(parsed)
-    return blocks, warnings
+    return enrich_blocks(blocks), warnings
 
 
 def index_directory(settings: Settings, data_dir: Path | None = None) -> dict[str, int | list[str]]:
