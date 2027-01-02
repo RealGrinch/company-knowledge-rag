@@ -22,11 +22,12 @@ Russian version: [README.md](README.md)
 
 - Ingests PDF, DOCX, XLSX, TXT/MD, and scanned images.
 - Uses [Docling](https://github.com/docling-project/docling) when installed; otherwise built-in parsers. Scans need Docling or Tesseract.
-- Chunks keep metadata: file, page, section.
+- Chunks keep metadata: file, page, section, and heading path.
 - Hybrid retrieval: BM25 + embeddings, Reciprocal Rank Fusion, and light reranking.
 - Local embeddings with `intfloat/multilingual-e5-small`, or a deterministic hash backend that needs no model download.
 - One LLM interface: GigaChat (native API or the [gpt2giga](https://github.com/ai-forever/gpt2giga) proxy), YandexGPT, and any OpenAI-compatible endpoint (Ollama, vLLM).
 - Offline `extractive` mode quotes retrieved passages and needs no keys.
+- Multi-part questions, per-part abstention, session memory, citation checks, and a debug trace.
 - CLI, FastAPI, a small web UI, and an aiogram 3 Telegram bot.
 - Docker Compose.
 
@@ -51,7 +52,9 @@ Other commands:
 ```bash
 company-knowledge-rag index data/samples
 company-knowledge-rag ask "Сколько дней ежегодного отпуска положено сотруднику?"
+company-knowledge-rag ask --trace "У меня принтер X; где версия прошивки и как сменить язык?"
 company-knowledge-rag sources
+company-knowledge-rag evaluate
 company-knowledge-rag serve
 ```
 
@@ -71,6 +74,51 @@ docker compose up --build
 | Сколько стоит внедрение базы знаний? | 180000 RUB, cited from the price list |
 | Можно ли работать удалённо из другого города? | Only with written approval from the manager |
 | Какой курс доллара будет завтра? | Refusal: the documents do not contain enough information |
+| У меня принтер X; где версия прошивки и как сменить язык? | Two parts: firmware 3.4.1 and language change via Settings → Language |
+| Сколько дней отпуска и какой курс доллара будет завтра? | Vacation is answered; the exchange-rate part abstains |
+
+## New capabilities
+
+### Multi-part questions
+
+A question is split into parts. When an LLM provider is configured, the model does the split. Offline mode uses a deterministic splitter on `?`, `;`, `и`, `а также`, and enumerations. Each part is retrieved and answered separately, then composed into one reply.
+
+Example:
+
+```text
+У меня принтер X; где версия прошивки и как сменить язык?
+```
+
+The system remembers model «Ладога Принт X», answers firmware 3.4.1, and separately explains how to change the language. The «Ладога Принт 200» manual is filtered out.
+
+### Per-part abstention
+
+If the documents cover only some parts, the system abstains only for the missing part: «В документах нет ответа на эту часть.» The other parts are still answered.
+
+### Session memory
+
+Recognized entities such as printer model, product, and department are stored per Telegram chat and API `session_id`. The assistant does not ask again unless the value is missing or ambiguous. When chunk metadata exists, it is used as a filter, and the trace logs chunk counts before and after the filter.
+
+### Headings, citations, and tracing
+
+DOCX/MD/PDF heading paths are stored in chunk text and metadata. Each answer part has a status (`answered` / `not_found` / `conflicting`) and citations. Code checks that a cited chunk exists and supports the claim with a lexical or embedding overlap test; weak citations are dropped. A model `NOT_FOUND` string is not treated as proof by itself.
+
+The pipeline trace shows which stage lost evidence: extraction, chunking, retrieval, filter, rerank, generation. CLI: `company-knowledge-rag ask --trace "…"`. API: `trace` field when `"debug": true`.
+
+### Evaluation
+
+```bash
+python3 scripts/evaluate.py
+# or: company-knowledge-rag evaluate
+```
+
+Fixture: [`data/eval/questions.json`](data/eval/questions.json), 15 questions over the fictional corpus, including multi-part items and deliberately unanswerable parts. Offline run (`extractive` + hash):
+
+| Metric | Count | Value |
+| --- | --- | --- |
+| Answer coverage (answerable parts) | 16/16 | 100% |
+| Correct abstention | 4/4 | 100% |
+| Citation support rate | 31/31 | 100% |
 
 ## Provider configuration
 
@@ -150,15 +198,19 @@ company-knowledge-rag bot
 ```mermaid
 flowchart LR
   docs[PDF DOCX XLSX TXT MD scans] --> parse[Docling or built-in parsers]
-  parse --> chunk[Chunks: file, page, section]
+  parse --> chunk[Chunks: file, page, heading path]
   chunk --> index[SQLite index]
-  question[Question] --> hybrid[BM25 + embeddings]
+  question[Question] --> split[Split into parts]
+  split --> session[Session memory: model, department]
+  session --> hybrid[BM25 + embeddings]
   index --> hybrid
-  hybrid --> rerank[Rerank]
-  rerank --> gate{Enough evidence?}
-  gate -->|no| refuse[Refusal]
+  hybrid --> filter[Metadata filter]
+  filter --> rerank[Rerank]
+  rerank --> gate{Enough evidence for this part?}
+  gate -->|no| refuse[Abstain only for this part]
   gate -->|yes| llm[GigaChat / YandexGPT / local model / extractive]
-  llm --> answer[Russian answer with citations]
+  llm --> cite[Citation check]
+  cite --> answer[Composed answer with part statuses]
 ```
 
 ## Tests

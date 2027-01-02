@@ -13,7 +13,8 @@
           <p class="eyebrow">Демо · документы вымышлены</p>
           <h1>База знаний ООО «Ладога Сервис»</h1>
           <p class="lead">
-            Ответы сотрудникам и клиентам по внутренним регламентам, прайсу и FAQ.
+            Ответы сотрудникам и клиентам по внутренним регламентам, прайсу, FAQ и руководствам.
+            Составной вопрос разбирается на части: по каждой части свой статус и источники.
             Система работает на вашем сервере и не обращается к OpenAI.
           </p>
         </div>
@@ -36,6 +37,10 @@
               <button type="submit" id="ask-btn">Спросить</button>
               <button type="button" class="ghost" id="reindex-btn">Переиндексировать</button>
             </div>
+            <label class="debug-toggle">
+              <input type="checkbox" id="debug-flag" />
+              Показать трассу пайплайна
+            </label>
           </form>
 
           <div class="examples">
@@ -44,6 +49,8 @@
             <button type="button" data-q="Сколько стоит внедрение базы знаний?">Цена внедрения</button>
             <button type="button" data-q="Можно ли работать удалённо из другого города?">Удалёнка</button>
             <button type="button" data-q="Какой курс доллара будет завтра?">Нет в документах</button>
+            <button type="button" data-q="У меня принтер X; где версия прошивки и как сменить язык?">Принтер, две части</button>
+            <button type="button" data-q="Сколько дней отпуска и какой курс доллара будет завтра?">Частичный отказ</button>
           </div>
 
           <article id="result" class="result hidden" aria-live="polite"></article>
@@ -52,6 +59,7 @@
         <aside class="panel sources">
           <h2>Источники</h2>
           <p class="hint">Файлы, из которых собран индекс. В ответе всегда есть ссылка на документ.</p>
+          <p class="session" id="session-label"></p>
           <ul id="source-list"></ul>
         </aside>
       </main>

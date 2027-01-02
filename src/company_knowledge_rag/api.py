@@ -16,6 +16,8 @@ WEB_DIR = Path(__file__).resolve().parent / "web"
 
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
+    session_id: str | None = Field(default=None, max_length=200)
+    debug: bool = False
 
 
 class IndexRequest(BaseModel):
@@ -25,6 +27,7 @@ class IndexRequest(BaseModel):
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     kb = KnowledgeBase(settings)
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         kb.ensure_index()
@@ -33,7 +36,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="Company Knowledge RAG",
         description="Демонстрационная база знаний компании. Документы вымышлены.",
-        version="0.1.0",
+        version="0.2.0",
         lifespan=lifespan,
     )
     app.state.kb = kb
@@ -61,7 +64,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/ask")
     def ask(payload: AskRequest) -> dict:
-        return kb.ask(payload.question).to_dict()
+        return kb.ask(
+            payload.question,
+            session_id=payload.session_id,
+            debug=payload.debug,
+        ).to_dict()
 
     @app.post("/api/index")
     def index(payload: IndexRequest | None = None) -> dict:

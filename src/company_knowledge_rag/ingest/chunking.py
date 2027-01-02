@@ -19,10 +19,12 @@ def chunk_blocks(
         text = "\n".join(" ".join(line.split()) for line in block.text.splitlines() if line.strip())
         if not text:
             continue
-        pieces = _split(text, size=size, overlap=overlap)
+        heading_path = list(block.heading_path or ([] if not block.section else [block.section]))
+        headed = _with_heading_path(text, heading_path)
+        pieces = _split(headed, size=size, overlap=overlap)
         for piece in pieces:
             digest = hashlib.sha1(
-                f"{block.source}|{block.page}|{block.section}|{index}|{piece}".encode()
+                f"{block.source}|{block.page}|{'/'.join(heading_path)}|{index}|{piece}".encode()
             ).hexdigest()[:16]
             chunks.append(
                 Chunk(
@@ -31,12 +33,24 @@ def chunk_blocks(
                     source=block.source,
                     filename=block.filename,
                     page=block.page,
-                    section=block.section,
+                    section=block.section or (heading_path[-1] if heading_path else None),
                     index=index,
+                    heading_path=heading_path,
+                    metadata=dict(block.metadata),
                 )
             )
             index += 1
     return chunks
+
+
+def _with_heading_path(text: str, heading_path: list[str]) -> str:
+    if not heading_path:
+        return text
+    prefix = " > ".join(heading_path)
+    compact = text.lstrip()
+    if compact.startswith(prefix):
+        return text
+    return f"{prefix}\n{text}"
 
 
 def _split(text: str, size: int, overlap: int) -> list[str]:

@@ -31,3 +31,4 @@ def test_sources_list_sample_files(kb) -> None:
     assert "03-prajs-list.xlsx" in names
     assert "04-faq-klientov.pdf" in names
     assert "README.md" not in names
+    assert "07-rukovodstvo-printer-x.md" in names
